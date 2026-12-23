@@ -8,7 +8,11 @@ export default defineConfig({
   workers: 1, // the tests share one database
   forbidOnly: true,
   reporter: [["list"]],
-  use: { ...devices["Desktop Chrome"], baseURL },
+  // In this order: the database tests count the seeded rows, before a browser test has changed any.
+  projects: [
+    { name: "database", testMatch: "database.spec.ts" },
+    { name: "browser", testMatch: "catalogue.spec.ts", use: { ...devices["Desktop Chrome"], baseURL } },
+  ],
   webServer: {
     command: "node scripts/demo.ts test",
     url: `${baseURL}/sign-in`,
