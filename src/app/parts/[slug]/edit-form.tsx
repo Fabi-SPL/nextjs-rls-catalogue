@@ -80,7 +80,13 @@ export function EditForm({ part }: { part: Pick<Part, "slug" | "name" | "summary
             Published, everyone signed in
           </label>
         </fieldset>
-        <button type="submit" disabled={pending} className="button justify-self-start">
+        {/* aria-disabled, not disabled: a disabled button loses the focus, and a keyboard user their place. */}
+        <button
+          type="submit"
+          aria-disabled={pending}
+          onClick={(event) => pending && event.preventDefault()}
+          className="button justify-self-start"
+        >
           {pending ? "Saving" : "Save"}
         </button>
       </form>

@@ -25,7 +25,12 @@ export function SignInForm() {
         <span className="mb-1 block font-medium">Password</span>
         <input type="password" name="password" autoComplete="current-password" required className="field" />
       </label>
-      <button type="submit" disabled={pending} className="button justify-self-start">
+      <button
+        type="submit"
+        aria-disabled={pending}
+        onClick={(event) => pending && event.preventDefault()}
+        className="button justify-self-start"
+      >
         Sign in
       </button>
     </form>

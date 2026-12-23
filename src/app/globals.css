@@ -28,7 +28,7 @@
     @apply border-2 border-stop;
   }
   .button {
-    @apply inline-flex min-h-10 cursor-pointer items-center rounded bg-ink px-4 font-medium text-white hover:bg-accent disabled:cursor-default disabled:opacity-60;
+    @apply inline-flex min-h-10 cursor-pointer items-center rounded bg-ink px-4 font-medium text-white hover:bg-accent aria-disabled:cursor-default aria-disabled:opacity-60;
   }
   .button-plain {
     @apply inline-flex min-h-10 cursor-pointer items-center rounded border border-quiet px-4 font-medium hover:bg-wash;

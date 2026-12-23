@@ -36,7 +36,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
         <p className="mt-4 text-quiet">Tick at least two parts in the list to see them side by side.</p>
       ) : (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a table that scrolls sideways has to be reachable by keyboard
-        <section className="mt-6 overflow-x-auto" aria-label="Parts side by side" tabIndex={0}>
+        <section className="mt-6 scroll-px-32 overflow-x-auto" aria-label="Parts side by side" tabIndex={0}>
           <table className="w-full border-collapse text-left sm:min-w-2xl">
             <thead>
               <tr className="border-ink border-b-2 align-bottom">

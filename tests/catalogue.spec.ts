@@ -49,6 +49,8 @@ test("search, filter and sort", async ({ page }) => {
 
   await page.goto("/?q=%25"); // a percent sign is a character here, not "everything"
   await found(page, 0);
+  await page.goto("/?q=%00"); // PostgreSQL stores no zero byte in text, so it means "no filter"
+  await found(page, PUBLISHED);
   await page.goto("/?category=nonsense&bandwidth=-1&sort=drop"); // unknown values mean "no filter"
   await found(page, PUBLISHED);
 });
