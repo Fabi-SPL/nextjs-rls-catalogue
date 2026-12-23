@@ -3,7 +3,7 @@
 //   node scripts/demo.ts dev      the same with the development server
 //   node scripts/demo.ts test     fresh database on its own port, started by Playwright
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import EmbeddedPostgres from "embedded-postgres";
@@ -15,7 +15,9 @@ const command = process.argv[2] ?? "serve";
 const mode: Mode = command === "test" ? "test" : "demo";
 const { dbPort, webPort } = LOCAL[mode];
 
-if (mode === "test") rmSync(dataDir(mode), { recursive: true, force: true });
+// Written once the database exists. Without it an earlier first start broke off halfway, so begin again.
+const ready = `${dataDir(mode)}.ready`;
+if (mode === "test" || !existsSync(ready)) rmSync(dataDir(mode), { recursive: true, force: true });
 const fresh = !existsSync(dataDir(mode));
 if (fresh) createSecrets(mode);
 
@@ -33,6 +35,7 @@ const postgres = new EmbeddedPostgres({
 if (fresh) await postgres.initialise();
 await postgres.start();
 if (fresh) await postgres.createDatabase("catalogue");
+writeFileSync(ready, "");
 
 const owner = new pg.Client(connection(mode, "postgres"));
 await owner.connect();

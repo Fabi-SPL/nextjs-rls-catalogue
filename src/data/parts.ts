@@ -7,9 +7,12 @@ import { requireUser } from "./session";
 
 export const COMPARE_MAX = 4;
 
+/** PostgreSQL stores no zero byte in text and answers one with an error. */
+const storable = (text: string) => !text.includes("\0");
+
 /** Reads the address bar. Anything we do not understand falls back to "no filter" instead of an error page. */
 export const catalogueQuery = z.object({
-  q: z.string().trim().max(80).catch(""),
+  q: z.string().trim().max(80).refine(storable).catch(""),
   category: z.enum(["", ...CATEGORIES]).catch(""),
   bandwidth: z.coerce.number().min(0).max(1000).catch(0),
   sort: z.enum(["name", "bandwidth", "loss"]).catch("name"),
@@ -17,8 +20,18 @@ export const catalogueQuery = z.object({
 export type CatalogueQuery = z.infer<typeof catalogueQuery>;
 
 export const partInput = z.object({
-  name: z.string().trim().min(3, "Use at least 3 characters.").max(80, "Use at most 80 characters."),
-  summary: z.string().trim().min(10, "Use at least 10 characters.").max(400, "Use at most 400 characters."),
+  name: z
+    .string()
+    .trim()
+    .min(3, "Use at least 3 characters.")
+    .max(80, "Use at most 80 characters.")
+    .refine(storable, "Remove the invisible character."),
+  summary: z
+    .string()
+    .trim()
+    .min(10, "Use at least 10 characters.")
+    .max(400, "Use at most 400 characters.")
+    .refine(storable, "Remove the invisible character."),
   status: z.enum(STATUSES, "Pick draft or published."),
   version: z.coerce.number().int().positive(),
 });
@@ -57,8 +70,9 @@ export async function findPart(slug: string): Promise<Part | undefined> {
   return rows[0];
 }
 
-export async function findPartsToCompare(slugs: string[]): Promise<Part[]> {
+export async function findPartsToCompare(asked: string[]): Promise<Part[]> {
   const user = await requireUser();
+  const slugs = asked.filter(storable);
   if (slugs.length === 0) return [];
   return asUser(user, (tx) =>
     tx.select().from(parts).where(inArray(parts.slug, slugs)).orderBy(desc(parts.bandwidthGhz), asc(parts.id)),
