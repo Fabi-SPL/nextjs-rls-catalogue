@@ -66,6 +66,7 @@ bun run test
 
 - No limit on sign-in attempts. Better Auth has one for its own routes, and this app signs in through a Server Action, so production needs one in front.
 - The app's login may switch to either role. Row Level Security catches a forgotten filter here. It does not contain somebody who can already run their own SQL as the app.
+- No waiting sign while a page loads on a slow line. A summary typed there before the scripts have arrived is lost.
 - No single sign-on, no paging, no way to add or delete a part, no log of past versions, no container or Kubernetes files.
 
 ## Licence
