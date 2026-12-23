@@ -1,0 +1,74 @@
+// One command for the whole example: start PostgreSQL, migrate, seed, then run Next.js on top.
+//   node scripts/demo.ts          build and serve on http://127.0.0.1:3200
+//   node scripts/demo.ts dev      the same with the development server
+//   node scripts/demo.ts test     fresh database on its own port, started by Playwright
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, rmSync } from "node:fs";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import EmbeddedPostgres from "embedded-postgres";
+import pg from "pg";
+import { connection, createSecrets, dataDir, LOCAL, type Mode, readSecrets } from "./local.ts";
+import { seed } from "./seed.ts";
+
+const command = process.argv[2] ?? "serve";
+const mode: Mode = command === "test" ? "test" : "demo";
+const { dbPort, webPort } = LOCAL[mode];
+
+if (mode === "test") rmSync(dataDir(mode), { recursive: true, force: true });
+const fresh = !existsSync(dataDir(mode));
+if (fresh) createSecrets(mode);
+
+const postgres = new EmbeddedPostgres({
+  databaseDir: dataDir(mode),
+  port: dbPort,
+  user: "postgres",
+  password: readSecrets(mode).postgres,
+  authMethod: "scram-sha-256",
+  persistent: true,
+  initdbFlags: ["--encoding=UTF8", "--locale=C"],
+  postgresFlags: ["-c", "listen_addresses=127.0.0.1"],
+  onLog: () => {},
+});
+if (fresh) await postgres.initialise();
+await postgres.start();
+if (fresh) await postgres.createDatabase("catalogue");
+
+const owner = new pg.Client(connection(mode, "postgres"));
+await owner.connect();
+const ownerDb = drizzle(owner);
+await migrate(ownerDb, { migrationsFolder: "drizzle" });
+const app = connection(mode, "catalogue_app");
+await owner.query(`alter role catalogue_app login password ${owner.escapeLiteral(app.password)}`);
+await seed(ownerDb);
+await owner.end();
+
+const env = {
+  ...process.env,
+  PGHOST: app.host,
+  PGPORT: String(app.port),
+  PGDATABASE: app.database,
+  PGUSER: app.user,
+  PGPASSWORD: app.password,
+  BETTER_AUTH_URL: `http://127.0.0.1:${webPort}`,
+  BETTER_AUTH_SECRET: readSecrets(mode).session,
+};
+const next = "node_modules/next/dist/bin/next";
+
+if (command !== "dev") {
+  const build = spawnSync(process.execPath, [next, "build"], { env, stdio: "inherit" });
+  if (build.status !== 0) {
+    await postgres.stop();
+    process.exit(build.status ?? 1);
+  }
+}
+
+const serve = [next, command === "dev" ? "dev" : "start", "-H", "127.0.0.1", "-p", String(webPort)];
+const web = spawn(process.execPath, serve, { env, stdio: "inherit" });
+const stop = () => web.kill();
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+web.on("exit", async (code) => {
+  await postgres.stop();
+  process.exit(code ?? 0);
+});
