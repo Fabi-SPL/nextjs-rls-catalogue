@@ -28,6 +28,7 @@ The tests start their own database on another port:
 
 ```sh
 bunx playwright install chromium
+bunx playwright install-deps chromium  # Debian and Ubuntu: the browser's system libraries, uses sudo
 bun run test
 ```
 
