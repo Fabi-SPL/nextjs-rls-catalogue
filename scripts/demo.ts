@@ -29,7 +29,14 @@ const postgres = new EmbeddedPostgres({
   authMethod: "scram-sha-256",
   persistent: true,
   initdbFlags: ["--encoding=UTF8", "--locale=C"],
-  postgresFlags: ["-c", "listen_addresses=127.0.0.1"],
+  // The last three keep PostgreSQL from starting a helper process again. On Windows it is ended by force, and a helper
+  // started in that very moment would stay behind and keep the port.
+  postgresFlags: [
+    "listen_addresses=127.0.0.1",
+    "io_method=sync",
+    "restart_after_crash=off",
+    "max_logical_replication_workers=0",
+  ].flatMap((setting) => ["-c", setting]),
   onLog: () => {},
 });
 if (fresh) await postgres.initialise();
