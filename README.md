@@ -10,7 +10,7 @@ Every part, maker and value in it is invented.
 
 ## Run it
 
-You need [Bun](https://bun.sh) and Node.js 24. PostgreSQL comes along as a package and listens on your machine only, so there is nothing else to install.
+You need [Bun](https://bun.sh) and Node.js 24. PostgreSQL comes along as a package and listens on your machine only, so the demo needs nothing else. The browser tests need one more step on Linux, see below.
 
 ```sh
 bun install
