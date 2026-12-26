@@ -43,6 +43,7 @@ const postgres = new EmbeddedPostgres({
   },
 });
 if (fresh) await postgres.initialise();
+said = ""; // only what the start itself says
 await postgres.start().catch(() => {
   console.error(`PostgreSQL did not start.\n${said}`);
   process.exit(1);
