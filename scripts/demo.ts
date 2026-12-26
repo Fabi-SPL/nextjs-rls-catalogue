@@ -21,6 +21,7 @@ if (mode === "test" || !existsSync(ready)) rmSync(dataDir(mode), { recursive: tr
 const fresh = !existsSync(dataDir(mode));
 if (fresh) createSecrets(mode);
 
+let said = ""; // PostgreSQL's last words, shown when it does not start
 const postgres = new EmbeddedPostgres({
   databaseDir: dataDir(mode),
   port: dbPort,
@@ -37,10 +38,15 @@ const postgres = new EmbeddedPostgres({
     "restart_after_crash=off",
     "max_logical_replication_workers=0",
   ].flatMap((setting) => ["-c", setting]),
-  onLog: () => {},
+  onLog: (words) => {
+    said = `${said}${words}`.slice(-2000);
+  },
 });
 if (fresh) await postgres.initialise();
-await postgres.start();
+await postgres.start().catch(() => {
+  console.error(`PostgreSQL did not start.\n${said}`);
+  process.exit(1);
+});
 if (fresh) await postgres.createDatabase("catalogue");
 writeFileSync(ready, "");
 
