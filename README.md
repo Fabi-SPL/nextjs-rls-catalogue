@@ -10,7 +10,7 @@ Every part, maker and value in it is invented.
 
 ## Run it
 
-You need [Bun](https://bun.sh) and Node.js 24. PostgreSQL comes along as a package and listens on your machine only, so there is nothing else to install.
+You need [Bun](https://bun.sh) and Node.js 24. PostgreSQL comes along as a package and listens on your machine only, so the demo needs nothing else. The browser tests need one more step on Linux, see below.
 
 ```sh
 bun install
@@ -28,6 +28,7 @@ The tests start their own database on another port:
 
 ```sh
 bunx playwright install chromium
+bunx playwright install-deps chromium  # Debian and Ubuntu: the browser's system libraries, uses sudo
 bun run test
 ```
 
