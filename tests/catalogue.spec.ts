@@ -72,10 +72,12 @@ test("a viewer gets the same answer for a draft as for a part that does not exis
   await signIn(page, "viewer");
   const draft = await page.goto("/parts/so-pd-145");
   const draftText = await page.getByRole("main").innerText();
+  await expect(page).toHaveTitle("Not found · Parts catalogue"); // the title keeps the secret too
   const typo = await page.goto("/parts/no-such-part");
   expect(draft?.status()).toBe(404);
   expect(typo?.status()).toBe(404);
   expect(await page.getByRole("main").innerText()).toBe(draftText);
+  await expect(page).toHaveTitle("Not found · Parts catalogue");
 });
 
 test("an editor publishes a draft, and the viewer sees it", async ({ browser }) => {
@@ -130,12 +132,14 @@ test("an editor's Server Action, replayed with a viewer's session, changes nothi
   const editor = await openAs(browser, "editor");
   const viewer = await openAs(browser, "viewer");
   await editor.goto("/parts/ex-mo-040");
+  await expect(editor).toHaveTitle("Phase modulator, 40 GHz, EX-MO-040 · Parts catalogue");
   await editor.getByLabel("Name").fill("Renamed by an editor");
   const [sent] = await Promise.all([
     editor.waitForRequest((request) => request.method() === "POST"),
     editor.getByRole("button", { name: "Save" }).click(),
   ]);
   await expect(editor.getByRole("status")).toHaveText("Saved.");
+  await expect(editor).toHaveTitle("Renamed by an editor, EX-MO-040 · Parts catalogue");
 
   // The same request with a new name and the version it needs now, so only the session is wrong.
   const body = sent

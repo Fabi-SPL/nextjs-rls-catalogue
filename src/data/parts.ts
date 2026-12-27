@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
+import { cache } from "react";
 import { z } from "zod";
 import { asUser } from "@/db/client";
 import { CATEGORIES, type Part, parts, STATUSES } from "@/db/schema";
@@ -64,11 +65,12 @@ export async function findParts(query: CatalogueQuery): Promise<Part[]> {
   );
 }
 
-export async function findPart(slug: string): Promise<Part | undefined> {
+/** Read once per request: the page and its title both ask. */
+export const findPart = cache(async (slug: string): Promise<Part | undefined> => {
   const user = await requireUser();
   const rows = await asUser(user, (tx) => tx.select().from(parts).where(eq(parts.slug, slug)).limit(1));
   return rows[0];
-}
+});
 
 export async function findPartsToCompare(asked: string[]): Promise<Part[]> {
   const user = await requireUser();

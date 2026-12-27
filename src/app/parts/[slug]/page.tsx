@@ -7,7 +7,12 @@ import { SPECS } from "../../format";
 import { PageFrame } from "../../page-frame";
 import { EditForm } from "./edit-form";
 
-export const metadata: Metadata = { title: "Part" };
+// Read through the same rule as the page, so a draft's title gives a viewer nothing away.
+export async function generateMetadata({ params }: PageProps<"/parts/[slug]">): Promise<Metadata> {
+  const part = await findPart((await params).slug);
+  if (!part) notFound();
+  return { title: `${part.name}, ${part.partNo}` };
+}
 
 export default async function PartPage({ params }: PageProps<"/parts/[slug]">) {
   const user = await requireUser();
